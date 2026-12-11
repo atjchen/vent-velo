@@ -1,0 +1,6 @@
+:root { font-family: system-ui, sans-serif; color: #17202a; background: #f3f6f8; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100svh; }
+button, input, select { font: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid #f4a261; outline-offset: 2px; }
+h1 { margin: 4px 0 0; font-size: clamp(1.55rem, 5vw, 2.5rem); }

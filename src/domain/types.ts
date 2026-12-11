@@ -1,0 +1,16 @@
+export interface GeoPoint { latitude: number; longitude: number }
+export interface GpxLoop { name: string; points: readonly GeoPoint[]; closed: boolean; distanceMeters: number }
+export interface RouteSegment { start: GeoPoint; end: GeoPoint; bearingDegrees: number; distanceMeters: number; phase: 'outward' | 'return' }
+export interface WindSample { point: GeoPoint; hour: string; windSpeedKmh: number; windDirectionDegrees: number }
+export type WindCategory = 'headwind' | 'tailwind' | 'crosswind';
+export interface RelativeWind { tailwindScalarKmh: number; category: WindCategory }
+export type RouteDirection = 'forward' | 'reverse';
+export interface DepartureRecommendation {
+  direction: RouteDirection;
+  departureHour: string;
+  score: number;
+  outwardHeadwindScore: number;
+  returnTailwindScore: number;
+  segments: readonly RelativeWind[];
+  confidence: 'high' | 'medium' | 'low';
+}
