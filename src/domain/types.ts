@@ -15,4 +15,4 @@ export interface DepartureRecommendation {
   confidence: 'high' | 'medium' | 'low';
 }
 export type SkyCondition = 'sun' | 'cloud' | 'rain';
-export interface StartWeather { temperatureC: number; sky: SkyCondition }
+export interface StartWeather { temperatureC: number; sky: SkyCondition; windSpeedKmh?: number; gustsKmh?: number }

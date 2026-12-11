@@ -26,5 +26,5 @@
   .wind-legend { left: 8px; right: 8px; flex-wrap: wrap; justify-content: center; }
 }
 .direction-arrow span { display: block; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 16px; text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
-.start-weather span { display: block; width: 64px; line-height: 26px; text-align: center; font-weight: 700; font-size: .85rem; background: rgba(255,255,255,.95); border: 1px solid #ccd4dc; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+.start-weather span { display: block; width: 80px; line-height: 1.3; padding: 3px 0; text-align: center; font-weight: 700; font-size: .85rem; background: rgba(255,255,255,.95); border: 1px solid #ccd4dc; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 .weather-legend { position: absolute; z-index: 500; right: 10px; top: 10px; display: flex; gap: 8px; background: rgba(255,255,255,.95); border-radius: 8px; padding: 8px; font-size: .78rem; box-shadow: 0 2px 12px rgba(0,0,0,.15); }

@@ -17,6 +17,7 @@ interface RouteMapProps {
 }
 
 const ARROW_EVERY_METERS = 5000;
+const formatKmh = (value?: number) => value === undefined ? 'n/d' : `${Math.round(value)} km/h`;
 const toLatLng = (point: { latitude: number; longitude: number }): [number, number] => [point.latitude, point.longitude];
 
 export function RouteMap({ loop, segments, relativeWinds, reversed = false, startWeather }: RouteMapProps) {
@@ -83,18 +84,18 @@ export function RouteMap({ loop, segments, relativeWinds, reversed = false, star
     if (startWeather) {
       const label = startWeather === 'unavailable'
         ? 'Météo indisponible'
-        : `${skyStyles[startWeather.sky].label}, ${Math.round(startWeather.temperatureC)} °C`;
+        : `${skyStyles[startWeather.sky].label}, ${Math.round(startWeather.temperatureC)} °C, vent ${formatKmh(startWeather.windSpeedKmh)}, rafales ${formatKmh(startWeather.gustsKmh)}`;
       const text = startWeather === 'unavailable'
         ? '—'
-        : `${skyStyles[startWeather.sky].icon} ${Math.round(startWeather.temperatureC)}°`;
+        : `${skyStyles[startWeather.sky].icon} ${Math.round(startWeather.temperatureC)}°<br>Vent ${formatKmh(startWeather.windSpeedKmh)}<br>Raf. ${formatKmh(startWeather.gustsKmh)}`;
       L.marker(toLatLng(loop.points[0]), {
         interactive: false,
         title: label,
         icon: L.divIcon({
           className: 'start-weather',
           html: `<span role="img" aria-label="${label}">${text}</span>`,
-          iconSize: [64, 28],
-          iconAnchor: [32, 40],
+          iconSize: [80, 62],
+          iconAnchor: [40, 74],
         }),
       }).addTo(map);
     }
