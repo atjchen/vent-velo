@@ -14,3 +14,5 @@ export interface DepartureRecommendation {
   segments: readonly RelativeWind[];
   confidence: 'high' | 'medium' | 'low';
 }
+export type SkyCondition = 'sun' | 'cloud' | 'rain';
+export interface StartWeather { temperatureC: number; sky: SkyCondition }

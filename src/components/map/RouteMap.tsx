@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { GpxLoop, RelativeWind, RouteSegment } from '../../domain/types';
+import type { GpxLoop, RelativeWind, RouteSegment, StartWeather } from '../../domain/types';
 import { WindLegend } from './WindLegend';
+import { WeatherLegend } from './WeatherLegend';
+import { skyStyles } from './skyStyles';
 import { segmentStyles } from './segmentStyles';
 import { initialBearingDegrees } from '../../domain/route/geometry';
 
@@ -11,12 +13,13 @@ interface RouteMapProps {
   segments?: readonly RouteSegment[];
   relativeWinds?: readonly RelativeWind[];
   reversed?: boolean;
+  startWeather?: StartWeather | 'unavailable';
 }
 
 const ARROW_EVERY_METERS = 5000;
 const toLatLng = (point: { latitude: number; longitude: number }): [number, number] => [point.latitude, point.longitude];
 
-export function RouteMap({ loop, segments, relativeWinds, reversed = false }: RouteMapProps) {
+export function RouteMap({ loop, segments, relativeWinds, reversed = false, startWeather }: RouteMapProps) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
@@ -77,7 +80,25 @@ export function RouteMap({ loop, segments, relativeWinds, reversed = false }: Ro
     } else {
       L.polyline(loop.points.map(toLatLng), { color: '#3a86ff', weight: 7 }).addTo(map);
     }
-  }, [loop, segments, relativeWinds, reversed]);
+    if (startWeather) {
+      const label = startWeather === 'unavailable'
+        ? 'Météo indisponible'
+        : `${skyStyles[startWeather.sky].label}, ${Math.round(startWeather.temperatureC)} °C`;
+      const text = startWeather === 'unavailable'
+        ? '—'
+        : `${skyStyles[startWeather.sky].icon} ${Math.round(startWeather.temperatureC)}°`;
+      L.marker(toLatLng(loop.points[0]), {
+        interactive: false,
+        title: label,
+        icon: L.divIcon({
+          className: 'start-weather',
+          html: `<span role="img" aria-label="${label}">${text}</span>`,
+          iconSize: [64, 28],
+          iconAnchor: [32, 40],
+        }),
+      }).addTo(map);
+    }
+  }, [loop, segments, relativeWinds, reversed, startWeather]);
 
   useEffect(() => {
     mapRef.current?.fitBounds(L.latLngBounds(loop.points.map(toLatLng)), { padding: [24, 24] });
@@ -87,6 +108,7 @@ export function RouteMap({ loop, segments, relativeWinds, reversed = false }: Ro
     <section className="map-section" aria-label="Carte de la boucle">
       <div ref={mapElement} className="map" role="region" aria-label="Trace cycliste sur la carte" />
       <WindLegend />
+      <WeatherLegend />
     </section>
   );
 }
