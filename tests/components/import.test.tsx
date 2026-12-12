@@ -3,7 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { GpxImport } from '../../src/components/import/GpxImport';
-import { DateSelector } from '../../src/components/import/DateSelector';
+import { DayPicker } from '../../src/components/results/DayPicker';
+import { toLocalIsoDate } from '../../src/domain/dates';
 
 describe('import controls', () => {
   it('emits a selected GPX file', () => {
@@ -14,11 +15,17 @@ describe('import controls', () => {
     fireEvent.change(input, { target: { files: [file] } });
     expect(onFile).toHaveBeenCalledWith(file);
   });
+});
 
-  it('emits date changes', () => {
+describe('day picker', () => {
+  it('preselects the given day and emits the chosen one', () => {
     const onChange = vi.fn();
-    render(<DateSelector value="2026-12-11" onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText('Jour de sortie'), { target: { value: '2026-12-12' } });
-    expect(onChange).toHaveBeenCalledWith('2026-12-12');
+    const today = toLocalIsoDate(new Date());
+    render(<DayPicker value={today} onChange={onChange} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(7);
+    expect(screen.getByRole('radio', { name: /Auj\./ })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /Dem\./ }));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0][0]).not.toBe(today);
   });
 });

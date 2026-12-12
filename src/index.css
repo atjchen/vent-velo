@@ -1,6 +1,31 @@
-:root { font-family: system-ui, sans-serif; color: #17202a; background: #f3f6f8; font-synthesis: none; text-rendering: optimizeLegibility; }
+:root {
+  --c-bg: #f1f5f9;
+  --c-surface: #fff;
+  --c-ink: #0f1f2e;
+  --c-muted: #546577;
+  --c-line: #dbe3ec;
+  --c-brand: #1565a8;
+  --c-brand-strong: #0e4c82;
+  --c-brand-soft: #e6f0fa;
+  --c-good: #14663f;
+  --c-good-soft: #e0f4e9;
+  --c-warn-soft: #e6effa;
+  --c-bad: #a02323;
+  --c-bad-soft: #fdeaea;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 40px;
+  --radius: 16px; --radius-sm: 10px; --radius-pill: 999px;
+  --shadow: 0 1px 2px rgba(15,31,46,.06), 0 8px 24px rgba(15,31,46,.07);
+  --shadow-overlay: 0 2px 12px rgba(0,0,0,.18);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100svh; }
 button, input, select { font: inherit; }
-button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid #f4a261; outline-offset: 2px; }
-h1 { margin: 4px 0 0; font-size: clamp(1.55rem, 5vw, 2.5rem); }
+button { cursor: pointer; }
+h1, h2 { margin: 0; line-height: 1.15; }
+:focus-visible { outline: 3px solid #f4a261; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

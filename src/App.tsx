@@ -1,41 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 import type { DepartureRecommendation, GpxLoop, WindSample } from './domain/types';
+import { toLocalIsoDate } from './domain/dates';
 import { GpxParseError, parseGpxText } from './domain/gpx/parse-gpx';
 import { sampleRouteSegments } from './domain/route/geometry';
 import { rankRecommendations } from './domain/wind/rank-recommendations';
 import { readGpxFile } from './services/gpx/import-gpx';
+import { fetchBundledText, saveLoop } from './services/gpx/library';
 import { fetchRouteWindForecast } from './services/open-meteo/fetch-route-wind';
 import { fetchStartWeather } from './services/open-meteo/fetch-start-weather';
 import type { StartWeatherHour } from './services/open-meteo/types';
-import { pickWeatherAtHour } from './domain/weather/classify-weather';
-import { GpxImport } from './components/import/GpxImport';
-import { DateSelector } from './components/import/DateSelector';
-import { RouteMap } from './components/map/RouteMap';
-import { RecommendationPanel } from './components/recommendation/RecommendationPanel';
+import { HomePage } from './components/home/HomePage';
+import { ResultsPage } from './components/results/ResultsPage';
 import { Feedback } from './components/Feedback';
-
-const today = new Date().toISOString().slice(0, 10);
 
 function App() {
   const [loop, setLoop] = useState<GpxLoop>();
-  const [fileName, setFileName] = useState('');
-  const [selectedDate, setSelectedDate] = useState(today);
+  const [selectedDate, setSelectedDate] = useState(() => toLocalIsoDate(new Date()));
   const [recommendations, setRecommendations] = useState<readonly DepartureRecommendation[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [startWeatherHours, setStartWeatherHours] = useState<{ loop: GpxLoop; date: string; hours: readonly StartWeatherHour[] | 'unavailable' }>();
   const segments = useMemo(() => loop ? sampleRouteSegments(loop.points) : [], [loop]);
 
-  async function handleFile(file: File) {
+  async function openLoop(read: () => Promise<GpxLoop>) {
     setMessage('');
     setLoading(true);
     try {
-      const text = await readGpxFile(file);
-      const parsed = parseGpxText(text);
+      const parsed = await read();
       setLoop(parsed);
-      setFileName(file.name);
       setRecommendations([]);
     } catch (error) {
       setLoop(undefined);
@@ -43,6 +36,21 @@ function App() {
       setMessage(error instanceof GpxParseError || error instanceof Error ? error.message : 'Impossible de lire ce fichier.');
       setLoading(false);
     }
+  }
+
+  const handleFile = (file: File) => openLoop(async () => {
+    const parsed = parseGpxText(await readGpxFile(file));
+    saveLoop(parsed);
+    return parsed;
+  });
+  const handleBundled = (file: string) => openLoop(async () => parseGpxText(await fetchBundledText(file)));
+  const handleSaved = (saved: GpxLoop) => openLoop(async () => saved);
+
+  function goHome() {
+    setLoop(undefined);
+    setRecommendations([]);
+    setMessage('');
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -65,7 +73,6 @@ function App() {
       });
       const ranked = rankRecommendations({ segments, forecasts: forecastRecord });
       setRecommendations(ranked);
-      setSelectedIndex(0);
       if (ranked.length === 0) setMessage('Aucune prévision horaire exploitable pour cette journée.');
     }).catch((error: unknown) => {
       if (!cancelled) setMessage(error instanceof Error ? error.message : 'Prévisions indisponibles.');
@@ -85,51 +92,39 @@ function App() {
     return () => { cancelled = true; };
   }, [loop, selectedDate]);
 
-  const selected = recommendations[selectedIndex];
-  const startWeather = useMemo(() => {
-    // Données d'un autre jour ou d'une autre boucle : encore en chargement
-    const current = startWeatherHours;
-    if (!selected || !current || current.loop !== loop || current.date !== selectedDate) return undefined;
-    if (current.hours === 'unavailable') return 'unavailable';
-    return pickWeatherAtHour(current.hours, selected.departureHour) ?? 'unavailable';
-  }, [selected, startWeatherHours, loop, selectedDate]);
-  const relativeWinds = useMemo(
-    () => selected?.direction === 'reverse' ? [...selected.segments].reverse() : selected?.segments,
-    [selected],
-  );
+  // Données d'un autre jour ou d'une autre boucle : encore en chargement
+  const current = startWeatherHours;
+  const weatherHours = current && current.loop === loop && current.date === selectedDate ? current.hours : undefined;
+
   return (
-    <main className="app-shell">
-      <header>
-        <p className="eyebrow">Vent-Velo</p>
-        <h1>Planifiez votre boucle selon le vent</h1>
-      </header>
-      <section className="controls" aria-label="Paramètres de sortie">
-        <GpxImport onFile={handleFile} fileName={fileName} />
-        <DateSelector
-          value={selectedDate}
-          onChange={(date) => {
-            setLoading(true);
-            setMessage('');
-            setRecommendations([]);
-            setSelectedIndex(0);
-            setSelectedDate(date);
-          }}
-        />
-      </section>
-      <Feedback message={message} loading={loading} />
-      {loop && (
-        <div className="result-layout">
-          <RecommendationPanel recommendations={recommendations} selectedIndex={selectedIndex} onSelect={setSelectedIndex} />
-          <RouteMap
+    <div className="app-shell">
+      <header className="topbar"><span aria-hidden="true">🚴</span> Vent-Velo</header>
+      <main>
+        {loop ? (
+          <ResultsPage
             loop={loop}
             segments={segments}
-            relativeWinds={relativeWinds}
-            reversed={selected?.direction === 'reverse'}
-            startWeather={startWeather}
+            recommendations={recommendations}
+            weatherHours={weatherHours}
+            date={selectedDate}
+            onDateChange={(date) => {
+              setLoading(true);
+              setMessage('');
+              setRecommendations([]);
+              setSelectedDate(date);
+            }}
+            onBack={goHome}
+            loading={loading}
+            message={message}
           />
-        </div>
-      )}
-    </main>
+        ) : (
+          <>
+            <HomePage onFile={handleFile} onBundled={handleBundled} onSaved={handleSaved} />
+            <Feedback message={message} loading={loading} />
+          </>
+        )}
+      </main>
+    </div>
   );
 }
 export default App;

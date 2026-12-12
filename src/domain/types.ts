@@ -16,3 +16,11 @@ export interface DepartureRecommendation {
 }
 export type SkyCondition = 'sun' | 'cloud' | 'rain';
 export interface StartWeather { temperatureC: number; sky: SkyCondition; windSpeedKmh?: number; gustsKmh?: number }
+export type SlotVerdict = 'ideal' | 'ok' | 'discouraged';
+export interface Slot {
+  key: string;
+  recommendation: DepartureRecommendation;
+  weather?: StartWeather | 'unavailable';
+  verdict: SlotVerdict;
+  reasons: readonly string[];
+}

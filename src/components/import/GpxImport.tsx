@@ -1,28 +1,22 @@
 interface GpxImportProps {
   onFile: (file: File) => void;
-  fileName?: string;
 }
-const SAVED_GPX = 'activity_25236642879.gpx';
-
-export function GpxImport({ onFile, fileName }: GpxImportProps) {
-  async function useSaved() {
-    const response = await fetch(`${import.meta.env.BASE_URL}gpx/${SAVED_GPX}`);
-    onFile(new File([await response.blob()], SAVED_GPX));
-  }
+export function GpxImport({ onFile }: GpxImportProps) {
   return (
-    <div>
-    <label className="import-control">
-      <span>{fileName ? `Boucle: ${fileName}` : 'Importer une boucle GPX'}</span>
+    <div className="dropzone">
+      <span className="dropzone-icon" aria-hidden="true">⬆</span>
+      <span className="dropzone-title">Importer un fichier GPX</span>
+      <span className="dropzone-hint">Glissez-le ici ou touchez pour parcourir</span>
       <input
         type="file"
+        aria-label="Importer une boucle GPX"
         accept=".gpx,application/gpx+xml"
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) onFile(file);
+          event.target.value = '';
         }}
       />
-    </label>
-    <button type="button" onClick={useSaved}>Utiliser {SAVED_GPX}</button>
     </div>
   );
 }
