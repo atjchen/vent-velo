@@ -9,13 +9,19 @@ export interface DepartureRecommendation {
   direction: RouteDirection;
   departureHour: string;
   score: number;
-  outwardHeadwindScore: number;
-  returnTailwindScore: number;
+  outwardScore: number;
+  returnScore: number;
   segments: readonly RelativeWind[];
   confidence: 'high' | 'medium' | 'low';
 }
 export type SkyCondition = 'sun' | 'cloud' | 'rain';
-export interface StartWeather { temperatureC: number; sky: SkyCondition; windSpeedKmh?: number; gustsKmh?: number }
+export interface StartWeather {
+  temperatureC: number; sky: SkyCondition; windSpeedKmh?: number; gustsKmh?: number;
+  apparentC?: number; rainProbability?: number; rainMm?: number;
+}
+export interface SunTimes { sunrise?: string; sunset?: string }
+export type WindPreference = 'headwind-first' | 'tailwind-first';
+export interface UserSettings { gustLimitKmh: number; windPreference: WindPreference }
 export type SlotVerdict = 'ideal' | 'ok' | 'discouraged';
 export interface Slot {
   key: string;

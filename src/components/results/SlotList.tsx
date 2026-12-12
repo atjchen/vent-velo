@@ -1,9 +1,7 @@
-import type { Slot, SlotVerdict } from '../../domain/types';
-import { skyStyles } from '../map/skyStyles';
+import type { Slot } from '../../domain/types';
+import type { WindPreference } from '../../domain/types';
+import { SlotBody } from './SlotBody';
 
-const verdictLabels: Record<SlotVerdict, string> = { ideal: 'Idéal', ok: 'Correct', discouraged: 'Déconseillé' };
-const kmh = (value?: number) => value === undefined ? 'n/d' : `${Math.round(value)} km/h`;
-const hourLabel = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 interface SlotListProps {
   slots: readonly Slot[];
@@ -12,9 +10,10 @@ interface SlotListProps {
   hiddenCount: number;
   onShowAll: () => void;
   loading: boolean;
+  windPreference?: WindPreference;
 }
 
-export function SlotList({ slots, activeKey, onSelect, hiddenCount, onShowAll, loading }: SlotListProps) {
+export function SlotList({ slots, activeKey, onSelect, hiddenCount, onShowAll, loading, windPreference = 'headwind-first' }: SlotListProps) {
   if (slots.length === 0) {
     if (loading) return <div className="slots"><p className="empty">Recherche des meilleurs créneaux…</p></div>;
     return (
@@ -30,8 +29,6 @@ export function SlotList({ slots, activeKey, onSelect, hiddenCount, onShowAll, l
     <div className="slots">
       <ul className="slot-list" aria-label="Créneaux de départ">
         {slots.map((slot) => {
-          const { recommendation, weather } = slot;
-          const known = weather && weather !== 'unavailable' ? weather : undefined;
           return (
             <li key={slot.key}>
               <button
@@ -40,19 +37,7 @@ export function SlotList({ slots, activeKey, onSelect, hiddenCount, onShowAll, l
                 aria-pressed={slot.key === activeKey}
                 onClick={() => onSelect(slot.key)}
               >
-                <span className="slot-top">
-                  <strong className="slot-hour">{hourLabel(recommendation.departureHour)}</strong>
-                  <span className="slot-direction">{recommendation.direction === 'forward' ? 'Sens normal' : 'Sens inverse'}</span>
-                  <span className={`badge ${slot.verdict}`}>{verdictLabels[slot.verdict]}</span>
-                </span>
-                <span className="slot-meta">
-                  {known
-                    ? <span><span aria-hidden="true">{skyStyles[known.sky].icon}</span> {skyStyles[known.sky].label} · {Math.round(known.temperatureC)} °C</span>
-                    : <span>{weather === 'unavailable' ? 'Météo indisponible' : 'Météo…'}</span>}
-                  {known && <span>Vent {kmh(known.windSpeedKmh)} · rafales {kmh(known.gustsKmh)}</span>}
-                </span>
-                {slot.reasons.length > 0 && <span className="slot-reasons">{slot.reasons.join(' · ')}</span>}
-                {slot.verdict === 'ideal' && <span className="slot-note">Vent de face au début, de dos au retour</span>}
+                <SlotBody slot={slot} windPreference={windPreference} />
               </button>
             </li>
           );

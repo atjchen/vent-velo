@@ -15,6 +15,9 @@ export function pickWeatherAtHour(hours: readonly StartWeatherHour[], hour: stri
   const match = hours.find((item) => item.time === hour);
   const sky = match && classifyWeatherCode(match.weatherCode);
   return match && sky
-    ? { temperatureC: match.temperatureC, sky, windSpeedKmh: match.windSpeedKmh, gustsKmh: match.gustsKmh }
+    ? {
+      temperatureC: match.temperatureC, sky, windSpeedKmh: match.windSpeedKmh, gustsKmh: match.gustsKmh,
+      apparentC: match.apparentC, rainProbability: match.rainProbability, rainMm: match.rainMm,
+    }
     : undefined;
 }

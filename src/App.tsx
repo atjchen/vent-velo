@@ -1,38 +1,45 @@
 import { useEffect, useMemo, useState } from 'react';
 import './App.css';
-import type { DepartureRecommendation, GpxLoop, WindSample } from './domain/types';
+import type { GpxLoop, UserSettings } from './domain/types';
 import { toLocalIsoDate } from './domain/dates';
 import { GpxParseError, parseGpxText } from './domain/gpx/parse-gpx';
 import { sampleRouteSegments } from './domain/route/geometry';
 import { rankRecommendations } from './domain/wind/rank-recommendations';
 import { readGpxFile } from './services/gpx/import-gpx';
-import { fetchBundledText, saveLoop } from './services/gpx/library';
-import { fetchRouteWindForecast } from './services/open-meteo/fetch-route-wind';
+import { fetchBundledText, saveLoop, type BundledGpx } from './services/gpx/library';
+import { fetchWindRecord, type WindRecord } from './services/route-wind';
 import { fetchStartWeather } from './services/open-meteo/fetch-start-weather';
-import type { StartWeatherHour } from './services/open-meteo/types';
+import type { StartForecast } from './services/open-meteo/types';
+import { loadSettings, normalizeSettings, saveSettings } from './services/settings';
 import { HomePage } from './components/home/HomePage';
 import { ResultsPage } from './components/results/ResultsPage';
+import { ComparePage } from './components/compare/ComparePage';
 import { Feedback } from './components/Feedback';
 
 function App() {
   const [loop, setLoop] = useState<GpxLoop>();
   const [selectedDate, setSelectedDate] = useState(() => toLocalIsoDate(new Date()));
-  const [recommendations, setRecommendations] = useState<readonly DepartureRecommendation[]>([]);
+  const [settings, setSettings] = useState<UserSettings>(loadSettings);
+  const [windForecast, setWindForecast] = useState<{ loop: GpxLoop; date: string; record: WindRecord }>();
+  const [comparing, setComparing] = useState(false);
+  const [focusKey, setFocusKey] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
-  const [startWeatherHours, setStartWeatherHours] = useState<{ loop: GpxLoop; date: string; hours: readonly StartWeatherHour[] | 'unavailable' }>();
+  const [startWeatherHours, setStartWeatherHours] = useState<{ loop: GpxLoop; date: string; forecast: StartForecast | 'unavailable' }>();
   const segments = useMemo(() => loop ? sampleRouteSegments(loop.points) : [], [loop]);
 
-  async function openLoop(read: () => Promise<GpxLoop>) {
+  async function openLoop(read: () => Promise<GpxLoop>, focus?: string) {
     setMessage('');
+    setFocusKey(focus);
+    setComparing(false);
     setLoading(true);
     try {
       const parsed = await read();
       setLoop(parsed);
-      setRecommendations([]);
+      setWindForecast(undefined);
     } catch (error) {
       setLoop(undefined);
-      setRecommendations([]);
+      setWindForecast(undefined);
       setMessage(error instanceof GpxParseError || error instanceof Error ? error.message : 'Impossible de lire ce fichier.');
       setLoading(false);
     }
@@ -43,12 +50,17 @@ function App() {
     saveLoop(parsed);
     return parsed;
   });
-  const handleBundled = (file: string) => openLoop(async () => parseGpxText(await fetchBundledText(file)));
+  const handleBundled = (entry: BundledGpx) =>
+    openLoop(async () => ({ ...parseGpxText(await fetchBundledText(entry.file)), name: entry.name }));
+  const handleCompared = (compared: GpxLoop, date: string, slotKey?: string) => {
+    setSelectedDate(date);
+    return openLoop(async () => compared, slotKey);
+  };
   const handleSaved = (saved: GpxLoop) => openLoop(async () => saved);
 
   function goHome() {
     setLoop(undefined);
-    setRecommendations([]);
+    setWindForecast(undefined);
     setMessage('');
     setLoading(false);
   }
@@ -56,24 +68,11 @@ function App() {
   useEffect(() => {
     if (!loop) return;
     let cancelled = false;
-    const points = segments.map((segment) => ({
-      latitude: (segment.start.latitude + segment.end.latitude) / 2,
-      longitude: (segment.start.longitude + segment.end.longitude) / 2,
-    }));
-    fetchRouteWindForecast({ points, date: selectedDate }).then((forecasts) => {
+    fetchWindRecord(segments, selectedDate).then((forecastRecord) => {
       if (cancelled) return;
-      const forecastRecord: Record<string, readonly WindSample[]> = {};
-      forecasts.forEach((forecast, index) => {
-        forecastRecord[String(index)] = forecast.hourly.map((hour) => ({
-          point: forecast.point,
-          hour: hour.time,
-          windSpeedKmh: hour.windSpeedKmh,
-          windDirectionDegrees: hour.windDirectionDegrees,
-        }));
-      });
-      const ranked = rankRecommendations({ segments, forecasts: forecastRecord });
-      setRecommendations(ranked);
-      if (ranked.length === 0) setMessage('Aucune prévision horaire exploitable pour cette journée.');
+      setWindForecast({ loop, date: selectedDate, record: forecastRecord });
+      if (!Object.values(forecastRecord).some((samples) => samples.length > 0))
+        setMessage('Aucune prévision horaire exploitable pour cette journée.');
     }).catch((error: unknown) => {
       if (!cancelled) setMessage(error instanceof Error ? error.message : 'Prévisions indisponibles.');
     }).finally(() => {
@@ -85,8 +84,8 @@ function App() {
   useEffect(() => {
     if (!loop) return;
     let cancelled = false;
-    const store = (hours: readonly StartWeatherHour[] | 'unavailable') => {
-      if (!cancelled) setStartWeatherHours({ loop, date: selectedDate, hours });
+    const store = (forecast: StartForecast | 'unavailable') => {
+      if (!cancelled) setStartWeatherHours({ loop, date: selectedDate, forecast });
     };
     fetchStartWeather({ point: loop.points[0], date: selectedDate }).then(store, () => store('unavailable'));
     return () => { cancelled = true; };
@@ -94,32 +93,52 @@ function App() {
 
   // Données d'un autre jour ou d'une autre boucle : encore en chargement
   const current = startWeatherHours;
-  const weatherHours = current && current.loop === loop && current.date === selectedDate ? current.hours : undefined;
+  const forecast = current && current.loop === loop && current.date === selectedDate ? current.forecast : undefined;
+  const windNow = windForecast && windForecast.loop === loop && windForecast.date === selectedDate ? windForecast : undefined;
+  const recommendations = useMemo(
+    () => windNow ? rankRecommendations({ segments, forecasts: windNow.record, preference: settings.windPreference }) : [],
+    [windNow, segments, settings.windPreference],
+  );
+
+  function changeSettings(next: UserSettings) {
+    const normalized = normalizeSettings(next);
+    setSettings(normalized);
+    saveSettings(normalized);
+  }
 
   return (
     <div className="app-shell">
       <header className="topbar"><span aria-hidden="true">🚴</span> Vent-Velo</header>
       <main>
-        {loop ? (
+        {comparing && !loop ? (
+          <ComparePage
+            initialDate={selectedDate}
+            settings={settings}
+            onOpen={(compared, date, slotKey) => void handleCompared(compared, date, slotKey)}
+            onBack={() => setComparing(false)}
+          />
+        ) : loop ? (
           <ResultsPage
             loop={loop}
             segments={segments}
             recommendations={recommendations}
-            weatherHours={weatherHours}
+            forecast={forecast}
+            settings={settings}
+            onSettingsChange={changeSettings}
             date={selectedDate}
             onDateChange={(date) => {
               setLoading(true);
               setMessage('');
-              setRecommendations([]);
               setSelectedDate(date);
             }}
             onBack={goHome}
             loading={loading}
             message={message}
+            focusKey={focusKey}
           />
         ) : (
           <>
-            <HomePage onFile={handleFile} onBundled={handleBundled} onSaved={handleSaved} />
+            <HomePage onFile={handleFile} onBundled={handleBundled} onSaved={handleSaved} onCompare={() => setComparing(true)} />
             <Feedback message={message} loading={loading} />
           </>
         )}

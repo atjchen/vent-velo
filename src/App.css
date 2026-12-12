@@ -45,6 +45,18 @@
 .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
 .sort { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
 .sort-chip { min-width: 0; min-height: 40px; flex-direction: row; font-weight: 700; }
+.button.light { background: #fff; color: var(--c-brand-strong); margin-top: var(--space-4); }
+.compare-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); max-width: 720px; }
+.route-result-head { display: flex; align-items: center; gap: var(--space-3); }
+.route-result-head strong { flex: 1; font-size: 1.05rem; }
+.rank { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c-brand-soft); color: var(--c-brand-strong); font-weight: 800; }
+.slot.none { border-left-color: var(--c-line); }
+.sun-hint { margin: 0; color: var(--c-muted); font-size: .9rem; }
+.settings { border-top: 1px solid var(--c-line); padding-top: var(--space-3); }
+.settings summary { cursor: pointer; font-weight: 700; color: var(--c-brand-strong); min-height: 32px; }
+.settings-body { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.settings-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-weight: 600; }
+.settings-group input[type="range"] { flex: 1 1 200px; max-width: 320px; accent-color: var(--c-brand); min-height: 44px; }
 .switch { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; font-weight: 600; cursor: pointer; }
 .switch input { appearance: none; flex: 0 0 auto; width: 46px; height: 26px; border-radius: var(--radius-pill); background: #b4c1ce; position: relative; transition: background .15s; cursor: pointer; }
 .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }

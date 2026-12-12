@@ -5,8 +5,8 @@ import type { Slot } from '../../src/domain/types';
 const slot = (hour: string, direction: 'forward' | 'reverse', verdict: Slot['verdict'] = 'ideal'): Slot => ({
   key: `${direction}-${hour}`,
   recommendation: {
-    direction, departureHour: `2026-12-12T${hour}`, score: 1, outwardHeadwindScore: 1,
-    returnTailwindScore: 0, segments: [], confidence: 'high',
+    direction, departureHour: `2026-12-12T${hour}`, score: 1, outwardScore: 1,
+    returnScore: 0, segments: [], confidence: 'high',
   },
   verdict,
   reasons: [],
@@ -15,6 +15,22 @@ const slot = (hour: string, direction: 'forward' | 'reverse', verdict: Slot['ver
 describe('isNightSlot', () => {
   it.each([['19:00', false], ['20:00', true], ['23:00', true], ['00:00', true], ['07:00', true], ['08:00', false]])(
     '%s → nuit : %s', (hour, night) => expect(isNightSlot(`2026-12-12T${hour}`)).toBe(night));
+});
+
+describe('isNightSlot avec le soleil du jour', () => {
+  const sun = { sunrise: '2026-12-12T08:23', sunset: '2026-12-12T17:03' };
+
+  it('compare l’heure de départ au lever et au coucher', () => {
+    expect(isNightSlot('2026-12-12T08:00', sun)).toBe(true);
+    expect(isNightSlot('2026-12-12T09:00', sun)).toBe(false);
+    expect(isNightSlot('2026-12-12T17:00', sun)).toBe(false);
+    expect(isNightSlot('2026-12-12T18:00', sun)).toBe(true);
+  });
+
+  it('retombe sur 20h–8h sans données de soleil', () => {
+    expect(isNightSlot('2026-12-12T18:00', {})).toBe(false);
+    expect(isNightSlot('2026-12-12T20:00', {})).toBe(true);
+  });
 });
 
 describe('filterSlots', () => {

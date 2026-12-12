@@ -40,4 +40,16 @@ describe('recommendation ranking', () => {
     });
     expect(result).toHaveLength(0);
   });
+
+  it('inverse le classement avec la préférence vent de dos au début', () => {
+    const segments = [segment(0), segment(1), segment(2), segment(3)];
+    const forecasts: Record<string, readonly WindSample[]> = {};
+    segments.forEach((item, index) => {
+      forecasts[String(index)] = [{
+        point: item.start, hour: '2026-12-11T08:00', windSpeedKmh: 20, windDirectionDegrees: index < 2 ? 0 : 180,
+      }];
+    });
+    expect(rankRecommendations({ segments, forecasts })[0].direction).toBe('forward');
+    expect(rankRecommendations({ segments, forecasts, preference: 'tailwind-first' })[0].direction).toBe('reverse');
+  });
 });
