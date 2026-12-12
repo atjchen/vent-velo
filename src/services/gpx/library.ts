@@ -1,4 +1,5 @@
 import type { GpxLoop } from '../../domain/types';
+import { parseGpxText } from '../../domain/gpx/parse-gpx';
 
 export interface BundledGpx { name: string; file: string; distanceKm?: number }
 export interface SavedLoop { id: string; loop: GpxLoop }
@@ -42,4 +43,21 @@ export function saveLoop(loop: GpxLoop): void {
 
 export function removeSaved(id: string): void {
   writeSaved(listSaved().filter((entry) => entry.id !== id));
+}
+
+export interface RouteEntry { id: string; loop: GpxLoop }
+
+// Parcours fournis + imports ; un import identique à un parcours fourni (même longueur à 100 m près) n'est listé qu'une fois
+export async function loadAllRoutes(): Promise<readonly RouteEntry[]> {
+  const bundled = await Promise.all((await listBundled()).map(async (entry): Promise<RouteEntry | undefined> => {
+    try {
+      const loop = parseGpxText(await fetchBundledText(entry.file));
+      return { id: `bundled:${entry.file}`, loop: { ...loop, name: entry.name } };
+    } catch { return undefined; }
+  }));
+  const routes = bundled.filter((entry): entry is RouteEntry => entry !== undefined);
+  const lengthKey = (loop: GpxLoop) => Math.round(loop.distanceMeters / 100);
+  const known = new Set(routes.map((entry) => lengthKey(entry.loop)));
+  const saved = listSaved().filter((entry) => !known.has(lengthKey(entry.loop)));
+  return [...routes, ...saved.map((entry) => ({ id: `saved:${entry.id}`, loop: entry.loop }))];
 }

@@ -3,7 +3,7 @@ import type { GpxLoop } from '../../domain/types';
 import { listBundled, listSaved, removeSaved, type BundledGpx } from '../../services/gpx/library';
 
 interface GpxLibraryProps {
-  onBundled: (file: string) => void;
+  onBundled: (entry: BundledGpx) => void;
   onSaved: (loop: GpxLoop) => void;
 }
 
@@ -22,7 +22,7 @@ export function GpxLibrary({ onBundled, onSaved }: GpxLibraryProps) {
     <ul className="library">
       {bundled.map((entry) => (
         <li key={entry.file}>
-          <button type="button" className="route-card" onClick={() => onBundled(entry.file)}>
+          <button type="button" className="route-card" onClick={() => onBundled(entry)}>
             <span className="route-icon" aria-hidden="true">🚴</span>
             <span className="route-name">{entry.name}</span>
             {entry.distanceKm !== undefined && <span className="route-meta">{entry.distanceKm} km</span>}

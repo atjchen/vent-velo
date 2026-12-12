@@ -19,6 +19,16 @@ describe('judgeSlot', () => {
     expect(judgeSlot('low', sun).reasons).toEqual(['Vent peu favorable']);
   });
 
+  it('déconseille une pluie probable même avec un ciel nuageux', () => {
+    expect(judgeSlot('high', { ...sun, rainProbability: 60 }).reasons).toEqual(['Pluie probable (60 %)']);
+    expect(judgeSlot('high', { ...sun, rainProbability: 59 }).verdict).toBe('ideal');
+  });
+
+  it('applique le seuil de rafales réglé par l’utilisateur', () => {
+    expect(judgeSlot('high', { ...sun, gustsKmh: 40 }, 40).reasons).toEqual(['Rafales 40 km/h']);
+    expect(judgeSlot('high', { ...sun, gustsKmh: 55 }, 70).verdict).toBe('ideal');
+  });
+
   it('cumule les raisons', () => {
     expect(judgeSlot('low', { ...sun, sky: 'rain' }).reasons).toEqual(['Pluie', 'Vent peu favorable']);
   });
@@ -26,13 +36,13 @@ describe('judgeSlot', () => {
 
 describe('buildSlots', () => {
   const recommendation: DepartureRecommendation = {
-    direction: 'forward', departureHour: '2026-12-12T08:00', score: 9, outwardHeadwindScore: 5,
-    returnTailwindScore: 4, segments: [], confidence: 'high',
+    direction: 'forward', departureHour: '2026-12-12T08:00', score: 9, outwardScore: 5,
+    returnScore: 4, segments: [], confidence: 'high',
   };
-  const hours = [{ time: '2026-12-12T08:00', temperatureC: 9, weatherCode: 61 }];
+  const forecast = { hours: [{ time: '2026-12-12T08:00', temperatureC: 9, weatherCode: 61 }], sun: {} };
 
   it('associe la météo de l’heure et déconseille la pluie', () => {
-    const [slot] = buildSlots([recommendation], hours);
+    const [slot] = buildSlots([recommendation], forecast);
     expect(slot.verdict).toBe('discouraged');
     expect(slot.key).toBe('forward-2026-12-12T08:00');
   });
@@ -40,7 +50,7 @@ describe('buildSlots', () => {
   it('garde la météo indéterminée ou indisponible sans bloquer le créneau', () => {
     expect(buildSlots([recommendation], undefined)[0].weather).toBeUndefined();
     expect(buildSlots([recommendation], 'unavailable')[0].weather).toBe('unavailable');
-    expect(buildSlots([recommendation], [])[0].weather).toBe('unavailable');
+    expect(buildSlots([recommendation], { hours: [], sun: {} })[0].weather).toBe('unavailable');
   });
 });
 

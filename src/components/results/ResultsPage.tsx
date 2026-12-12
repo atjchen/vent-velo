@@ -1,37 +1,44 @@
 import { useMemo, useState } from 'react';
-import type { DepartureRecommendation, GpxLoop, RouteSegment } from '../../domain/types';
-import type { StartWeatherHour } from '../../services/open-meteo/types';
+import type { DepartureRecommendation, GpxLoop, RouteSegment, UserSettings } from '../../domain/types';
+import type { StartForecast } from '../../services/open-meteo/types';
 import { buildSlots } from '../../domain/wind/slot-verdict';
 import { filterSlots, sortSlots, type SlotOrder } from '../../domain/wind/slot-filter';
 import { Feedback } from '../Feedback';
 import { RouteMap } from '../map/RouteMap';
 import { DayPicker } from './DayPicker';
 import { SlotList } from './SlotList';
+import { SettingsPanel } from './SettingsPanel';
+import { timeLabel } from '../format';
 
 interface ResultsPageProps {
   loop: GpxLoop;
   segments: readonly RouteSegment[];
   recommendations: readonly DepartureRecommendation[];
-  weatherHours: readonly StartWeatherHour[] | 'unavailable' | undefined;
+  forecast: StartForecast | 'unavailable' | undefined;
+  settings: UserSettings;
+  onSettingsChange: (settings: UserSettings) => void;
   date: string;
   onDateChange: (date: string) => void;
   onBack: () => void;
   loading: boolean;
   message: string;
+  focusKey?: string;
 }
 
 export function ResultsPage({
-  loop, segments, recommendations, weatherHours, date, onDateChange, onBack, loading, message,
+  loop, segments, recommendations, forecast, settings, onSettingsChange, date, onDateChange, onBack, loading, message, focusKey,
 }: ResultsPageProps) {
   const [hideDiscouraged, setHideDiscouraged] = useState(false);
   const [showNight, setShowNight] = useState(false);
-  const [showReverse, setShowReverse] = useState(false);
+  // Arrivé depuis la comparaison : le créneau annoncé doit être visible, même en sens inverse
+  const [showReverse, setShowReverse] = useState(() => focusKey?.startsWith('reverse') ?? false);
   const [order, setOrder] = useState<SlotOrder>('conditions');
-  const [selectedKey, setSelectedKey] = useState<string>();
-  const slots = useMemo(() => buildSlots(recommendations, weatherHours), [recommendations, weatherHours]);
+  const [selectedKey, setSelectedKey] = useState(focusKey);
+  const slots = useMemo(() => buildSlots(recommendations, forecast, settings.gustLimitKmh), [recommendations, forecast, settings.gustLimitKmh]);
+  const sun = forecast && forecast !== 'unavailable' ? forecast.sun : undefined;
   const visible = useMemo(
-    () => sortSlots(filterSlots(slots, { hideDiscouraged, showNight, showReverse }), order),
-    [slots, hideDiscouraged, showNight, showReverse, order],
+    () => sortSlots(filterSlots(slots, { hideDiscouraged, showNight, showReverse, sun }), order),
+    [slots, hideDiscouraged, showNight, showReverse, sun, order],
   );
   // Une sélection masquée ou obsolète (autre jour) retombe sur le premier créneau visible
   const active = visible.find((slot) => slot.key === selectedKey) ?? visible[0];
@@ -56,7 +63,7 @@ export function ResultsPage({
           </label>
           <label className="switch">
             <input type="checkbox" role="switch" checked={showNight} onChange={(event) => setShowNight(event.target.checked)} />
-            <span>Afficher les créneaux de nuit (20h–8h)</span>
+            <span>{sun?.sunrise && sun.sunset ? 'Afficher les créneaux de nuit' : 'Afficher les créneaux de nuit (20h–8h)'}</span>
           </label>
           <label className="switch">
             <input type="checkbox" role="switch" checked={showReverse} onChange={(event) => setShowReverse(event.target.checked)} />
@@ -71,6 +78,10 @@ export function ResultsPage({
             ))}
           </div>
         </div>
+        {sun?.sunrise && sun.sunset && (
+          <p className="sun-hint">☀️ Lever {timeLabel(sun.sunrise)} · coucher {timeLabel(sun.sunset)}</p>
+        )}
+        <SettingsPanel settings={settings} onChange={onSettingsChange} />
       </section>
       <Feedback message={message} loading={loading} />
       <div className="results-grid">
@@ -81,6 +92,7 @@ export function ResultsPage({
           hiddenCount={slots.length - visible.length}
           onShowAll={() => { setHideDiscouraged(false); setShowNight(true); setShowReverse(true); }}
           loading={loading}
+          windPreference={settings.windPreference}
         />
         <RouteMap
           loop={loop}

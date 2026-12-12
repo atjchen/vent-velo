@@ -8,8 +8,8 @@ import type { Slot } from '../../src/domain/types';
 const slot = (hour: string, overrides: Partial<Slot> = {}): Slot => ({
   key: `forward-${hour}`,
   recommendation: {
-    direction: 'forward', departureHour: `2026-12-12T${hour}`, score: 9, outwardHeadwindScore: 5,
-    returnTailwindScore: 4, segments: [], confidence: 'high',
+    direction: 'forward', departureHour: `2026-12-12T${hour}`, score: 9, outwardScore: 5,
+    returnScore: 4, segments: [], confidence: 'high',
   },
   weather: { sky: 'sun', temperatureC: 11.6, windSpeedKmh: 18, gustsKmh: 32 },
   verdict: 'ideal',
@@ -35,5 +35,19 @@ describe('slot list', () => {
     render(<SlotList slots={[]} onSelect={vi.fn()} hiddenCount={3} onShowAll={onShowAll} loading={false} />);
     fireEvent.click(screen.getByRole('button', { name: /Afficher tous les créneaux/ }));
     expect(onShowAll).toHaveBeenCalledOnce();
+  });
+});
+
+describe('slot list details', () => {
+  it('shows rain probability, amount and feels-like temperature', () => {
+    const weather = { sky: 'cloud', temperatureC: 8, apparentC: 4.2, rainProbability: 40, rainMm: 0.6, windSpeedKmh: 10, gustsKmh: 20 } as const;
+    render(<SlotList slots={[slot('09:00', { weather })]} onSelect={vi.fn()} hiddenCount={0} onShowAll={vi.fn()} loading={false} />);
+    expect(screen.getByText(/ressenti 4 °C/)).toBeVisible();
+    expect(screen.getByText('Pluie 40 % · 0,6 mm')).toBeVisible();
+  });
+
+  it('describes the tailwind-first preference on ideal slots', () => {
+    render(<SlotList slots={[slot('09:00')]} onSelect={vi.fn()} hiddenCount={0} onShowAll={vi.fn()} loading={false} windPreference="tailwind-first" />);
+    expect(screen.getByText('Vent de dos au début, de face au retour')).toBeVisible();
   });
 });
