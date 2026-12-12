@@ -15,6 +15,7 @@ import { HomePage } from './components/home/HomePage';
 import { ResultsPage } from './components/results/ResultsPage';
 import { ComparePage } from './components/compare/ComparePage';
 import { Feedback } from './components/Feedback';
+import { OfflineBanner } from './components/OfflineBanner';
 
 function App() {
   const [loop, setLoop] = useState<GpxLoop>();
@@ -109,6 +110,7 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar"><span aria-hidden="true">🚴</span> Vent-Velo</header>
+      <OfflineBanner />
       <main>
         {comparing && !loop ? (
           <ComparePage
