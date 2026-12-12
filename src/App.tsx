@@ -72,6 +72,10 @@ function App() {
   }, [loop, selectedDate, segments]);
 
   const selected = recommendations[selectedIndex];
+  const relativeWinds = useMemo(
+    () => selected?.direction === 'reverse' ? [...selected.segments].reverse() : selected?.segments,
+    [selected],
+  );
   return (
     <main className="app-shell">
       <header>
@@ -98,11 +102,8 @@ function App() {
           <RouteMap
             loop={loop}
             segments={segments}
-            relativeWinds={
-              selected?.direction === 'reverse'
-                ? [...selected.segments].reverse()
-                : selected?.segments
-            }
+            relativeWinds={relativeWinds}
+            reversed={selected?.direction === 'reverse'}
           />
         </div>
       )}

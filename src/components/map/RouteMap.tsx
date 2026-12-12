@@ -4,23 +4,36 @@ import 'leaflet/dist/leaflet.css';
 import type { GpxLoop, RelativeWind, RouteSegment } from '../../domain/types';
 import { WindLegend } from './WindLegend';
 import { segmentStyles } from './segmentStyles';
+import { initialBearingDegrees } from '../../domain/route/geometry';
 
 interface RouteMapProps {
   loop: GpxLoop;
   segments?: readonly RouteSegment[];
   relativeWinds?: readonly RelativeWind[];
+  reversed?: boolean;
 }
 
-export function RouteMap({ loop, segments, relativeWinds }: RouteMapProps) {
+const ARROW_EVERY_METERS = 5000;
+const toLatLng = (point: { latitude: number; longitude: number }): [number, number] => [point.latitude, point.longitude];
+
+export function RouteMap({ loop, segments, relativeWinds, reversed = false }: RouteMapProps) {
   const mapElement = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
   useEffect(() => {
     if (!mapElement.current) return;
-    mapRef.current ??= L.map(mapElement.current, { attributionControl: true });
+    const map = L.map(mapElement.current, { attributionControl: true });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
-    }).addTo(mapRef.current);
+    }).addTo(map);
+    mapRef.current = map;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(mapElement.current);
+    return () => {
+      observer.disconnect();
+      map.remove();
+      mapRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -32,34 +45,43 @@ export function RouteMap({ loop, segments, relativeWinds }: RouteMapProps) {
     });
 
     if (segments && relativeWinds) {
+      let travelled = 0;
       segments.forEach((segment, index) => {
         const wind = relativeWinds[index];
+        // Le retour est décalé de 2,5 km pour que ses flèches ne tombent pas sur celles de l'aller
+        const shifted = travelled - (segment.phase === 'return' ? ARROW_EVERY_METERS / 2 : 0);
+        travelled += segment.distanceMeters;
         if (!wind) return;
         const style = segmentStyles[wind.category];
+        const from = loop.points.indexOf(segment.start);
+        const to = loop.points.indexOf(segment.end);
+        const valid = from >= 0 && to > from;
         L.polyline(
-          [[segment.start.latitude, segment.start.longitude], [segment.end.latitude, segment.end.longitude]],
-          { color: style.color, weight: 7, dashArray: style.dashArray, lineCap: 'round' },
+          (valid ? loop.points.slice(from, to + 1) : [segment.start, segment.end]).map(toLatLng),
+          { color: style.color, weight: 4, dashArray: style.dashArray, lineCap: 'round' },
         ).addTo(map);
+        const nextMark = (Math.floor(shifted / ARROW_EVERY_METERS) + 1) * ARROW_EVERY_METERS;
+        if (!valid || nextMark > shifted + segment.distanceMeters) return;
+        const at = from + Math.floor((to - from) * ((nextMark - shifted) / segment.distanceMeters));
+        const ahead = loop.points[Math.min(at + Math.max(1, Math.round((to - from) / 8)), to)];
+        const bearing = (initialBearingDegrees(loop.points[at], ahead) + (reversed ? 180 : 0)) % 360;
+        L.marker(toLatLng(loop.points[at]), {
+          interactive: false,
+          icon: L.divIcon({
+            className: 'direction-arrow',
+            html: `<span style="color:${style.color};transform:rotate(${bearing}deg)">▲</span>`,
+            iconSize: [18, 18],
+          }),
+        }).addTo(map);
       });
     } else {
-      const latLngs = loop.points.map((point) => [point.latitude, point.longitude] as [number, number]);
-      L.polyline(latLngs, { color: '#3a86ff', weight: 7 }).addTo(map);
+      L.polyline(loop.points.map(toLatLng), { color: '#3a86ff', weight: 7 }).addTo(map);
     }
-    const bounds = L.latLngBounds(loop.points.map((point) => [point.latitude, point.longitude] as [number, number]));
-    map.fitBounds(bounds, { padding: [24, 24] });
-  }, [loop, segments, relativeWinds]);
+  }, [loop, segments, relativeWinds, reversed]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const invalidate = () => map.invalidateSize();
-    window.addEventListener('resize', invalidate);
-    window.addEventListener('orientationchange', invalidate);
-    return () => {
-      window.removeEventListener('resize', invalidate);
-      window.removeEventListener('orientationchange', invalidate);
-    };
-  }, []);
+    mapRef.current?.fitBounds(L.latLngBounds(loop.points.map(toLatLng)), { padding: [24, 24] });
+  }, [loop]);
 
   return (
     <section className="map-section" aria-label="Carte de la boucle">
