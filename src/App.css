@@ -93,3 +93,4 @@
   .wind-legend { left: auto; right: 10px; flex-wrap: nowrap; }
   .weather-legend { top: 10px; }
 }
+.offline-banner { background: #fff4d6; color: #6b4a00; border: 1px solid #f0d28a; border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); font-weight: 600; }
