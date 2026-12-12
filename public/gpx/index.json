@@ -1,3 +1,12 @@
 [
-  { "name": "Haute-Goulaine – route", "file": "activity_25236642879.gpx", "distanceKm": 35.8 }
+  {
+    "name": "Clisson",
+    "file": "activity_25236642879.gpx",
+    "distanceKm": 36
+  },
+  {
+    "name": "Saint Seb",
+    "file": "activity_25153740000.gpx",
+    "distanceKm": 20
+  }
 ]
