@@ -6,4 +6,6 @@ export interface WindForecast {
 export class OpenMeteoError extends Error {
   constructor(message: string) { super(message); this.name = 'OpenMeteoError'; }
 }
-export interface StartWeatherHour { time: string; temperatureC: number; weatherCode: number }
+export interface StartWeatherHour {
+  time: string; temperatureC: number; weatherCode: number; windSpeedKmh?: number; gustsKmh?: number;
+}

@@ -11,13 +11,13 @@ describe('classifyWeatherCode', () => {
 
 describe('pickWeatherAtHour', () => {
   const hours = [
-    { time: '2026-12-12T08:00', temperatureC: 4, weatherCode: 3 },
+    { time: '2026-12-12T08:00', temperatureC: 4, weatherCode: 3, windSpeedKmh: 18, gustsKmh: 32 },
     { time: '2026-12-12T09:00', temperatureC: 6, weatherCode: 61 },
     { time: '2026-12-12T10:00', temperatureC: 8, weatherCode: 999 },
   ];
 
   it('retourne la météo de l’heure demandée et suit le changement d’heure', () => {
-    expect(pickWeatherAtHour(hours, '2026-12-12T08:00')).toEqual({ temperatureC: 4, sky: 'cloud' });
+    expect(pickWeatherAtHour(hours, '2026-12-12T08:00')).toEqual({ temperatureC: 4, sky: 'cloud', windSpeedKmh: 18, gustsKmh: 32 });
     expect(pickWeatherAtHour(hours, '2026-12-12T09:00')).toEqual({ temperatureC: 6, sky: 'rain' });
   });
 
